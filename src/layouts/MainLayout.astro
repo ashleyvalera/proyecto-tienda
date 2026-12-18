@@ -3,6 +3,9 @@ import '../styles/global.css';
 import { STORE_INFO } from '@domain/shared/store.constants';
 import { CartDrawer } from '@components/cart/CartDrawer';
 
+import { origin, indexable } from '../lib/public-site';
+import { getSupabaseEnv } from '@infrastructure/config/env';
+
 interface Props {
   title?: string;
   description?: string;
@@ -14,24 +17,66 @@ const {
   description = STORE_INFO.tagline,
   bodyClass = 'bg-white text-zinc-900',
 } = Astro.props;
+
+const home = Astro.url.pathname === '/';
+const canonical = origin && origin + (home ? '/' : '/catalogo/');
+const picture = origin && origin + '/images/hero-earbuds.jpg';
+const backend = getSupabaseEnv()?.url;
+const shop = origin && {
+  '@context': 'https://schema.org',
+  '@type': 'Store',
+  '@id': origin + '/#tienda',
+  name: STORE_INFO.name,
+  description: STORE_INFO.tagline,
+  url: origin + '/',
+  telephone: '+' + STORE_INFO.whatsappNumber,
+  image: picture,
+  address: { '@type': 'PostalAddress', streetAddress: STORE_INFO.address, addressCountry: 'PE' },
+};
+
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es-PE">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="robots" content={indexable ? 'index, follow' : 'noindex, nofollow'} />
+    <meta name="theme-color" content="#18181b" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_PE" />
+    <meta property="og:site_name" content={STORE_INFO.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    {picture && <meta property="og:image" content={picture} />}
+    {picture && <meta property="og:image:alt" content="Audífonos inalámbricos de La casita de Mathi" />}
+    {picture && <meta name="twitter:image" content={picture} />}
+    {home && shop && <script is:inline type="application/ld+json" set:html={JSON.stringify(shop).replace(/</g, '\\u003c')} />}
+    {home && <link rel="preload" href="/images/hero-earbuds.jpg" as="image" fetchpriority="high" />}
+    {backend && <link rel="preconnect" href={new URL(backend).origin} crossorigin />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
   <body class={bodyClass}>
+    <noscript>
+      <p class="mx-auto max-w-3xl px-5 py-4 text-center">
+        Activa JavaScript para consultar el catálogo y usar el carrito. También puedes
+        <a class="underline" href={'https://wa.me/' + STORE_INFO.whatsappNumber}>pedir por WhatsApp</a>
+        o visitarnos en {STORE_INFO.address}.
+      </p>
+    </noscript>
     <slot />
     <CartDrawer client:load />
   </body>

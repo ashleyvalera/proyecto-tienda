@@ -1,3 +1,4 @@
+import { ProductPhoto } from '@components/catalog/ProductPhoto';
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -41,12 +42,29 @@ export const CartDrawer: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (!open) return;
+    const panel = document.querySelector<HTMLElement>('.shop-cart');
+    const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    panel?.querySelector('button')?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
+      if (event.key !== 'Tab' || !panel) return;
+      const focusable = panel.querySelectorAll<HTMLElement>('a[href],button:enabled,input:enabled,textarea:enabled');
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (!panel.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = overflow;
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [open]);
 
   const { subtotal, totalItems, hasQuoteItems } = calculateCartSummary(items);
 
@@ -66,12 +84,16 @@ export const CartDrawer: React.FC = () => {
     setSubmitting(false);
 
     if (!result.ok) {
-      setFieldErrors(result.fieldErrors);
+      setFieldErrors({
+        ...result.fieldErrors,
+        form: result.fieldErrors.deviceModel || result.fieldErrors.notes ||
+          result.fieldErrors.items || result.formError || 'Revisa el pedido.',
+      });
       return;
     }
 
     setSuccessUrl(result.whatsappUrl);
-    clearCart();
+    if (JSON.stringify(readCart()) === JSON.stringify(items)) clearCart();
     setCustomerName('');
     setCustomerPhone('');
     setDeviceModel('');
@@ -83,7 +105,7 @@ export const CartDrawer: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]"
+      className="shop-cart fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label="Carrito de compras"
@@ -164,20 +186,18 @@ export const CartDrawer: React.FC = () => {
 
                   return (
                     <li key={item.key} className="flex gap-3.5 py-3.5 first:pt-0">
-                      <img
-                        src={item.imageUrl}
-                        alt={item.name}
-                        className="h-18 w-18 shrink-0 rounded-xl bg-[#f5f5f7] object-cover"
-                      />
+                      <div className="size-16 shrink-0 overflow-hidden rounded-xl">
+                        <ProductPhoto item={item} compact/>
+                      </div>
                       <div className="flex flex-1 flex-col justify-between min-w-0">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-zinc-900 truncate">
+                            <p className="text-sm font-semibold text-zinc-900 break-words">
                               {item.name}
                             </p>
                             <p className="text-xs text-zinc-500">
                               {item.subtype}
-                              {item.withMica ? ' · + Mica de vidrio (S/ 10)' : ''}
+                              {item.withMica ? ' · Mica + ' + formatPricePEN(item.micaAddonPrice) : ''}
                             </p>
                           </div>
                           <button
@@ -212,7 +232,7 @@ export const CartDrawer: React.FC = () => {
                               type="button"
                               onClick={() => updateCartQuantity(item.key, 1)}
                               className="p-1.5 text-zinc-600 hover:text-zinc-900 cursor-pointer"
-                              aria-label="Aumentar cantidad"
+                              disabled={item.quantity >= 99} aria-label="Aumentar cantidad"
                             >
                               <Plus className="h-3.5 w-3.5" />
                             </button>
@@ -316,6 +336,9 @@ export const CartDrawer: React.FC = () => {
                   <MessageCircle className="h-4 w-4" />
                   {submitting ? 'Registrando pedido...' : 'Enviar pedido por WhatsApp'}
                 </button>
+                {fieldErrors.form && (
+                  <p role="alert" className="text-sm text-red-700">{fieldErrors.form}</p>
+                )}
               </form>
             </div>
           )}

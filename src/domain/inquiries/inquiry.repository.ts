@@ -1,5 +1,5 @@
-import type { CreateInquiryInput, InquiryRecord } from './inquiry.schema';
+import type { CreateInquiryInput } from './inquiry.schema';
 
 export interface InquiryRepository {
-  create(input: CreateInquiryInput): Promise<InquiryRecord>;
+  create(input: CreateInquiryInput): Promise<void>;
 }

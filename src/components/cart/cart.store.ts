@@ -76,7 +76,7 @@ export function updateCartQuantity(key: string, delta: number): CartItem[] {
   const items = readCart();
   const next = items
     .map((item) =>
-      item.key === key ? { ...item, quantity: item.quantity + delta } : item
+      item.key === key ? { ...item, quantity: Math.min(99, item.quantity + delta) } : item
     )
     .filter((item) => item.quantity > 0);
 

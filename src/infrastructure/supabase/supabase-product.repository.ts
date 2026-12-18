@@ -76,7 +76,6 @@ function mapRowToDomain(raw: unknown): Product | null {
 export class SupabaseProductRepository implements ProductRepository {
   constructor(
     private readonly client: SupabaseClient,
-    private readonly fallback: ProductRepository
   ) {}
 
   async findAll(): Promise<Product[]> {
@@ -86,12 +85,7 @@ export class SupabaseProductRepository implements ProductRepository {
       .eq('in_stock', true)
       .order('sort_order', { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      if (error) {
-        console.warn('[SupabaseProductRepository] Fallback local por error:', error.message);
-      }
-      return this.fallback.findAll();
-    }
+    if (error || !data) throw new Error('No se pudo consultar el catálogo.');
 
     return data.map(mapRowToDomain).filter((item): item is Product => item !== null);
   }
@@ -105,9 +99,7 @@ export class SupabaseProductRepository implements ProductRepository {
       .order('sort_order', { ascending: true })
       .limit(limit);
 
-    if (error || !data || data.length === 0) {
-      return this.fallback.findFeatured(limit);
-    }
+    if (error || !data) throw new Error('No se pudo consultar el catálogo.');
 
     return data.map(mapRowToDomain).filter((item): item is Product => item !== null);
   }
@@ -120,9 +112,7 @@ export class SupabaseProductRepository implements ProductRepository {
       .eq('category', category)
       .order('sort_order', { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      return this.fallback.findByCategory(category);
-    }
+    if (error || !data) throw new Error('No se pudo consultar el catálogo.');
 
     return data.map(mapRowToDomain).filter((item): item is Product => item !== null);
   }
@@ -131,13 +121,11 @@ export class SupabaseProductRepository implements ProductRepository {
     const { data, error } = await this.client
       .from('products')
       .select('*')
+      .eq('in_stock', true)
       .eq('slug', slug)
       .maybeSingle();
 
-    if (error || !data) {
-      return this.fallback.findBySlug(slug);
-    }
-
-    return mapRowToDomain(data);
+    if (error) throw error;
+    return data ? mapRowToDomain(data) : null;
   }
 }

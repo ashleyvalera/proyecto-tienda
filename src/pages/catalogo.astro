@@ -1,10 +1,7 @@
 ---
 import MainLayout from '@/layouts/MainLayout.astro';
 import { CatalogExplorer } from '@components/catalog/CatalogExplorer';
-import { getCatalogUseCase } from '@application/products/get-catalog.usecase';
 import { STORE_INFO } from '@domain/shared/store.constants';
-
-const { allProducts, dataSource } = await getCatalogUseCase();
 ---
 
 <MainLayout
@@ -12,9 +9,5 @@ const { allProducts, dataSource } = await getCatalogUseCase();
   description="Explora fundas para Samsung, Motorola, Xiaomi e iPhone, protectores, cables, cargadores y audífonos en La casita de Mathi."
   bodyClass="bg-white text-zinc-900"
 >
-  <CatalogExplorer
-    client:load
-    initialProducts={allProducts}
-    dataSource={dataSource}
-  />
+  <CatalogExplorer client:load />
 </MainLayout>

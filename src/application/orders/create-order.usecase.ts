@@ -2,7 +2,6 @@ import { calculateCartSummary } from '@domain/cart/cart.schema';
 import {
   CreateOrderInputSchema,
   type CreateOrderInput,
-  type OrderRecord,
 } from '@domain/orders/order.schema';
 import {
   buildCartOrderMessage,
@@ -13,9 +12,7 @@ import { getAppContainer } from '../container';
 export type CreateOrderResult =
   | {
       ok: true;
-      order: OrderRecord;
       whatsappUrl: string;
-      persistedInSupabase: boolean;
     }
   | {
       ok: false;
@@ -24,7 +21,7 @@ export type CreateOrderResult =
     };
 
 export async function createOrderUseCase(
-  rawInput: unknown
+  rawInput: unknown,
 ): Promise<CreateOrderResult> {
   const parsed = CreateOrderInputSchema.safeParse(rawInput);
 
@@ -57,38 +54,27 @@ export async function createOrderUseCase(
   });
 
   const whatsappUrl = buildWhatsappUrl(message);
-  const { orderRepository, dataSource } = getAppContainer();
-
   try {
-    const order = await orderRepository.create(input, {
-      totalAmount: subtotal,
-      hasQuoteItems,
-    });
-
+    const { productRepository, orderRepository } = getAppContainer();
+    const products = new Map((await productRepository.findAll()).map(p => [p.id, p]));
+    for (const item of input.items) {
+      const product = products.get(item.productId);
+      if (!product?.inStock || product.slug !== item.slug || product.price !== item.unitPrice ||
+          (item.withMica && (!product.supportsMicaAddon || product.micaAddonPrice !== item.micaAddonPrice))) {
+        return {
+          ok: false,
+          fieldErrors: {},
+          formError: `Cambió el precio o la disponibilidad de ${item.name}. Retíralo y vuelve a elegirlo en el catálogo actualizado.`,
+        };
+      }
+    }
+    await orderRepository.create(input, { totalAmount: subtotal, hasQuoteItems });
+    return { ok: true, whatsappUrl };
+  } catch {
     return {
-      ok: true,
-      order,
-      whatsappUrl,
-      persistedInSupabase: dataSource === 'supabase',
-    };
-  } catch (error) {
-    // Incluso si Supabase falla por red/RLS, devolvemos un registro local para no bloquear la venta por WhatsApp
-    console.error('[createOrderUseCase] Error guardando pedido:', error);
-    return {
-      ok: true,
-      order: {
-        id: `fallback-${Date.now()}`,
-        customerName: input.customerName,
-        customerPhone: input.customerPhone,
-        deviceModel: input.deviceModel || null,
-        notes: input.notes || null,
-        totalAmount: subtotal,
-        hasQuoteItems,
-        status: 'pending_whatsapp',
-        createdAt: new Date().toISOString(),
-      },
-      whatsappUrl,
-      persistedInSupabase: false,
+      ok: false,
+      fieldErrors: {},
+      formError: 'No pudimos confirmar el registro. Conservamos tu carrito. Verifica tu pedido con la tienda antes de reenviarlo.',
     };
   }
 }

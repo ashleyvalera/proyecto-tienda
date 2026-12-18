@@ -6,7 +6,6 @@ export type SubmitInquiryResult =
   | {
       ok: true;
       whatsappUrl: string;
-      persistedInSupabase: boolean;
     }
   | {
       ok: false;
@@ -14,7 +13,7 @@ export type SubmitInquiryResult =
     };
 
 export async function submitInquiryUseCase(
-  rawInput: unknown
+  rawInput: unknown,
 ): Promise<SubmitInquiryResult> {
   const parsed = CreateInquiryInputSchema.safeParse(rawInput);
 
@@ -32,21 +31,13 @@ export async function submitInquiryUseCase(
   parts.push(input.message);
 
   const whatsappUrl = buildWhatsappUrl(parts.join('\n'));
-  const { inquiryRepository, dataSource } = getAppContainer();
-
   try {
-    await inquiryRepository.create(input);
+    await getAppContainer().inquiryRepository.create(input);
+    return { ok: true, whatsappUrl };
+  } catch {
     return {
-      ok: true,
-      whatsappUrl,
-      persistedInSupabase: dataSource === 'supabase',
-    };
-  } catch (error) {
-    console.error('[submitInquiryUseCase] Error guardando consulta:', error);
-    return {
-      ok: true,
-      whatsappUrl,
-      persistedInSupabase: false,
+      ok: false,
+      error: 'No pudimos confirmar el registro. Conservamos tu mensaje. Puedes usar WhatsApp directo.',
     };
   }
 }

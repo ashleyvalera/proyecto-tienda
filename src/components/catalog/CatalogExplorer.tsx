@@ -7,7 +7,6 @@ import {
   List,
   MessageCircle,
   Shield,
-  SlidersHorizontal,
   Smartphone,
   Sparkles,
   Zap,
@@ -18,7 +17,6 @@ import { useFavorites } from '@components/shared/favorites.store';
 import {
   ProductCategorySchema,
   ProductFilterQuerySchema,
-  type Product,
   type ProductCategory,
   type SortOption,
 } from '@domain/products/product.schema';
@@ -31,10 +29,7 @@ import { CATEGORY_META } from '@domain/shared/store.constants';
 import { buildWhatsappUrl } from '@domain/shared/whatsapp.service';
 import { ProductCard } from './ProductCard';
 
-interface CatalogExplorerProps {
-  initialProducts: Product[];
-  dataSource: 'supabase' | 'local';
-}
+import { useLiveProducts } from '@components/shared/useLiveProducts';
 
 type SidebarKey = 'all' | ProductCategory | 'favorites';
 
@@ -52,9 +47,8 @@ const SIDEBAR_ITEMS: {
   { key: 'favorites', label: 'Favoritos', icon: Heart },
 ];
 
-export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
-  initialProducts,
-}) => {
+export const CatalogExplorer: React.FC = () => {
+  const { products: initialProducts, notice, status } = useLiveProducts();
   const [activeSidebar, setActiveSidebar] = useState<SidebarKey>('all');
   const [brand, setBrand] = useState('');
   const [subtype, setSubtype] = useState('');
@@ -78,12 +72,13 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
         setActiveSidebar(parsedCat.data);
       }
     }
-    if (rawBrand) setBrand(rawBrand);
-    if (rawQ) setSearchQuery(rawQ);
+    if (rawBrand) setBrand(rawBrand.slice(0, 100));
+    if (rawQ) setSearchQuery(rawQ.slice(0, 120));
   }, []);
 
   function handleSelectCategory(key: SidebarKey) {
     setActiveSidebar(key);
+    setSearchQuery('');
     setBrand('');
     setSubtype('');
   }
@@ -153,6 +148,7 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
 
                 return (
                   <button
+                    aria-pressed={active}
                     key={item.key}
                     type="button"
                     onClick={() => handleSelectCategory(item.key)}
@@ -185,7 +181,7 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
               ¿Buscas funda para iPhone u otro modelo?
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
-              Escríbenos y te confirmamos stock al instante.
+              Consulta si tenemos una funda compatible con tu celular.
             </p>
             <a
               href={buildWhatsappUrl(
@@ -213,7 +209,7 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
             </p>
           </div>
 
-          {/* Pills de marcas */}
+          <p className="mt-2 text-xs leading-relaxed text-zinc-600">Fotos referenciales. Confirma el modelo y color por WhatsApp.</p>
           {availableBrands.length > 1 && (
             <div className="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
               <button
@@ -244,36 +240,17 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
             </div>
           )}
 
-          {/* Barra superior de ordenamiento, subtipo y vista Grid/Lista */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
-            <div className="flex items-center gap-5 text-xs">
-              {(
-                [
-                  { id: 'popular', label: 'Popularidad' },
-                  { id: 'price_asc', label: 'Menor precio' },
-                  { id: 'price_desc', label: 'Mayor precio' },
-                  { id: 'rating', label: 'Valoración' },
-                ] as { id: SortOption; label: string }[]
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSortBy(tab.id)}
-                  className={`relative pb-2 -mb-[13px] font-semibold transition-colors cursor-pointer ${
-                    sortBy === tab.id
-                      ? 'text-zinc-950 border-b-2 border-orange-500'
-                      : 'text-zinc-400 hover:text-zinc-800'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2.5">
+          <div className="shop-filters">
+            <select aria-label="Ordenar productos" value={sortBy}
+              onChange={e => setSortBy(e.target.value as SortOption)}>
+              <option value="popular">Destacados</option>
+              <option value="price_asc">Menor precio</option>
+              <option value="price_desc">Mayor precio</option>
+            </select>
+            <div className="contents">
               {availableSubtypes.length > 1 && (
-                <label className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-[#f5f5f7] px-2.5 py-1.5 text-xs text-zinc-600">
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-400" />
+                <label className="contents">
+
                   <select
                     value={subtype}
                     onChange={(e) => setSubtype(e.target.value)}
@@ -299,7 +276,7 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
                       ? 'bg-white text-orange-500 shadow-xs'
                       : 'text-zinc-400 hover:text-zinc-700'
                   }`}
-                  aria-label="Vista en lista"
+                  aria-pressed={viewMode === 'list'} aria-label="Vista en lista"
                 >
                   <List className="h-4 w-4" />
                 </button>
@@ -311,7 +288,7 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
                       ? 'bg-white text-orange-500 shadow-xs'
                       : 'text-zinc-400 hover:text-zinc-700'
                   }`}
-                  aria-label="Vista en cuadrícula"
+                  aria-pressed={viewMode === 'grid'} aria-label="Vista en cuadrícula"
                 >
                   <LayoutGrid className="h-4 w-4" />
                 </button>
@@ -320,7 +297,10 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
           </div>
 
           {/* Listado de productos */}
-          {filteredProducts.length === 0 ? (
+          {notice}
+          {status === 'loading' || status === 'error' ? null : !initialProducts.length ? (
+            <p className="py-12 text-center">No hay productos disponibles en este momento.</p>
+          ) : filteredProducts.length === 0 ? (
             <div className="mt-8 flex flex-col items-center justify-center rounded-xl bg-[#f5f5f7] border border-zinc-200/70 py-16 px-6 text-center">
               <p className="text-base font-bold text-zinc-900">
                 No encontramos esa combinación
@@ -359,7 +339,7 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
             <div
               className={
                 viewMode === 'grid'
-                  ? 'mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'
+                  ? 'mt-5 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-7 sm:gap-x-5'
                   : 'mt-5 flex flex-col gap-3.5'
               }
             >

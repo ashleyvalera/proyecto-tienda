@@ -1,0 +1,38 @@
+---
+import { CATEGORY_META } from '@domain/shared/store.constants';
+const covers = {
+  fundas: 'funda-color', audifonos: 'audifonos-diadema', cables: 'cable-usbc',
+  cargadores: 'cargador-rapido', protectores: 'protector-vidrio',
+} as const;
+const keys = Object.keys(covers) as Array<keyof typeof covers>;
+---
+<section class="mx-auto max-w-[1280px] px-4 sm:px-8 pt-7 pb-2" aria-labelledby="categories">
+  <div class="mb-4 flex items-center justify-between gap-3">
+    <h2 id="categories" class="text-xl font-bold tracking-tight sm:text-2xl">Categorías</h2>
+    <a class="text-sm font-semibold hover:underline" href="/catalogo">Ver catálogo →</a>
+  </div>
+  <div class="shelves">
+    {keys.map(key => <a href={'/catalogo?categoria=' + key}>
+      <img src={'/images/' + covers[key] + '.jpg'} alt="" width="240" height="240"/>
+      <span>{CATEGORY_META[key].label}</span>
+    </a>)}
+  </div>
+</section>
+<style>
+  .shelves { display:grid; grid-template-columns:repeat(5,1fr); gap:14px }
+  .shelves a { background:#f6f6f7; border-radius:16px; display:flex; gap:6px; align-items:center;
+    justify-content:space-between; flex-direction:row-reverse; overflow:hidden; padding:12px 8px 12px 18px; font-weight:650 }
+  img { width:48%; max-width:108px; border-radius:12px; transition:transform .25s }
+  a:hover img { transform:scale(1.05) }
+  @media(max-width:1120px){
+    .shelves a { flex-direction:column; padding:10px; font-size:14px }
+    img { width:100% }
+  }
+  @media(max-width:640px){
+    .shelves { gap:8px; grid-template-columns:repeat(6,minmax(0,1fr)) }
+    .shelves a { grid-column:span 2; font-size:12px; padding:8px 2px; border-radius:12px }
+    .shelves a:nth-last-child(-n+2) { grid-column:span 3; flex-direction:row-reverse; padding:8px; justify-content:space-around }
+    img { width:70% }
+    .shelves a:nth-last-child(-n+2) img { width:36% }
+  }
+</style>

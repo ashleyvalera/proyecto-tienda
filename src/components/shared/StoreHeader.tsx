@@ -73,11 +73,11 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
   const navItems = [
     { label: 'Inicio', href: '/', active: currentPath === '/' },
     { label: 'Catálogo', href: '/catalogo', active: currentPath === '/catalogo' },
-    { label: 'Nosotros', href: '/#nosotros', active: false },
+    { label: 'Contacto', href: '#nosotros', active: false },
   ];
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-zinc-200/80">
+    <header className="store-header sticky top-0 z-30 bg-white border-b border-zinc-200/80">
       {/* Top utility bar (estilo catálogo) */}
       <div className="border-b border-zinc-100 bg-[#f5f5f7]/70">
         <div className="mx-auto flex h-8.5 max-w-[1280px] items-center justify-between px-4 sm:px-8 text-[11px] text-zinc-500">
@@ -136,7 +136,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
           className="order-3 lg:order-2 flex w-full lg:max-w-md items-center rounded-lg border border-zinc-200 bg-[#f5f5f7]/80 overflow-hidden focus-within:border-zinc-900 focus-within:bg-white transition-colors"
         >
           <input
-            type="search"
+            type="search" maxLength={120}
             value={localSearch}
             onChange={(e) => {
               setLocalSearch(e.target.value);
@@ -144,8 +144,8 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
                 onSearchChange(e.target.value);
               }
             }}
-            placeholder="Buscar funda, modelo, cable, audífonos..."
-            className="h-9.5 flex-1 bg-transparent px-3.5 text-xs text-zinc-900 placeholder:text-zinc-400 outline-none"
+            placeholder="Buscar por modelo o accesorio"
+            className="h-9.5 min-w-0 flex-1 bg-transparent px-3.5 text-xs text-zinc-900 placeholder:text-zinc-400 outline-none"
             aria-label="Buscar productos"
           />
           <button
@@ -194,7 +194,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
               <span className="text-xs font-bold text-zinc-900 mt-0.5">
                 {cartSummary.subtotal > 0
                   ? formatPricePEN(cartSummary.subtotal)
-                  : 'S/ 0'}
+                  : cartSummary.hasQuoteItems ? 'Consultar' : 'S/ 0'}
               </span>
             </span>
           </button>
